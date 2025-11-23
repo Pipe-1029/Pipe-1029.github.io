@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sistema de Citas WhatsApp - DEMO</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 40px; 
+            background: #f5f5f5;
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .demo-box { 
+            border: 2px solid #25D366; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border-radius: 10px;
+            background: #f8fff8;
+        }
+        button { 
+            background: #25D366; 
+            color: white; 
+            border: none; 
+            padding: 10px 20px; 
+            margin: 5px; 
+            border-radius: 5px; 
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background: #128C7E; }
+        .message { 
+            background: #DCF8C6; 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-radius: 5px;
+            border-left: 4px solid #25D366;
+        }
+        .user-message { 
+            background: #E8F4FD; 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-radius: 5px;
+            border-left: 4px solid #0084FF;
+        }
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 20px 0;
+            background: #f9f9f9;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .status {
+            padding: 10px;
+            background: #e3f2fd;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💬 Sistema de Citas WhatsApp - DEMO</h1>
+        
+        <div class="demo-box">
+            <h3>Prueba el bot enviando estos comandos:</h3>
+            <button onclick="sendMessage('menu')">📋 MENU</button>
+            <button onclick="sendMessage('1')">📅 AGENDAR CITA</button>
+            <button onclick="sendMessage('2')">❌ CANCELAR CITA</button>
+            <button onclick="sendMessage('3')">🕒 CONSULTAR DISPONIBILIDAD</button>
+            <button onclick="sendMessage('4')">💅 CATÁLOGO</button>
+            <br><br>
+            <strong>Número de prueba:</strong> 123456789
+        </div>
+
+        <div class="status">
+            <strong>Estado del sistema:</strong> 
+            <span id="systemStatus">✅ Funcionando correctamente</span>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message">
+                <strong>🤖 Bot:</strong> ¡Hola! Soy tu asistente virtual. Escribe "menu" para comenzar.
+            </div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="userInput" placeholder="Escribe tu mensaje aquí..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendCustomMessage()">📤 Enviar</button>
+        </div>
+
+        <h3>📊 Citas actuales en el sistema:</h3>
+        <div id="citasList"></div>
+
+        <h3>⚙️ Flujo de agendamiento:</h3>
+        <ol>
+            <li>Escribe "menu" o "hola"</li>
+            <li>Selecciona "1" para agendar cita</li>
+            <li>Elige un servicio (1-6)</li>
+            <li>Ingresa fecha (DD/MM/AAAA)</li>
+            <li>Ingresa hora (ej: 10:00 AM)</li>
+            <li>¡Cita confirmada!</li>
+        </ol>
+    </div>
+
+    <script>
+        // Variables temporales
+        const selectedService = {};
+        const selectedDate = {};
+
+        // Base de datos en memoria
+        let citas = [
+            {
+                id: 1,
+                nombre: "Cliente Demo",
+                telefono: "123456789",
+                servicio: "Corte",
+                fecha: "15/12/2024",
+                hora: "10:00 AM",
+                estado: "CONFIRMADA"
+            }
+        ];
+
+        // Servicios disponibles
+        const services = {
+            "1": "Corte",
+            "2": "Peinado", 
+            "3": "Tinte",
+            "4": "Manicure",
+            "5": "Pedicure",
+            "6": "Paquete completo"
+        };
+
+        // Función para mostrar mensajes en el chat
+        function addMessage(sender, message, isUser = false) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = isUser ? 'user-message' : 'message';
+            messageDiv.innerHTML = `<strong>${sender}:</strong> ${message}`;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Función para actualizar la lista de citas
+        function updateCitasList() {
+            const citasList = document.getElementById('citasList');
+            citasList.innerHTML = '<pre>' + JSON.stringify(citas, null, 2) + '</pre>';
+        }
+
+        // Función principal para procesar mensajes
+        function processMessage(number, msg) {
+            msg = msg.toLowerCase().trim();
+            console.log("Procesando mensaje:", msg);
+
+            // Menú inicial
+            if (["hola", "hi", "buenas", "menu"].includes(msg)) {
+                addMessage("🤖 Bot", 
+                    "¡Hola! Bienvenido(a) al sistema automático de reservas.\n\n" +
+                    "Estoy disponible 24/7 para ayudarte.\n\n" +
+                    "Elige una opción:\n" +
+                    "1️⃣ Agendar cita\n" +
+                    "2️⃣ Cancelar cita\n" +
+                    "3️⃣ Consultar disponibilidad\n" +
+                    "4️⃣ Ver catálogo de servicios\n" +
+                    "5️⃣ Hablar con un asesor"
+                );
+                return;
+            }
+
+            // Agendar cita
+            if (msg === "1") {
+                addMessage("🤖 Bot",
+                    "Agendar cita\n\n" +
+                    "Elige un servicio:\n" +
+                    "1. Corte\n" +
+                    "2. Peinado\n" +
+                    "3. Tinte\n" +
+                    "4. Manicure\n" +
+                    "5. Pedicure\n" +
+                    "6. Paquete completo"
+                );
+                return;
+            }
+
+            // Selección de servicio
+            if (services[msg]) {
+                selectedService[number] = services[msg];
+                addMessage("🤖 Bot",
+                    "Perfecto! Has seleccionado: " + services[msg] + "\n\n" +
+                    "Escribe la fecha en formato: DD/MM/AAAA"
+                );
+                return;
+            }
+
+            // Captura de fecha
+            if (selectedService[number] && msg.includes("/")) {
+                selectedDate[number] = msg;
+                addMessage("🤖 Bot",
+                    "Ahora escribe la hora (ejemplo: 10:00 AM)"
+                );
+                return;
+            }
+
+            // Captura de hora y confirmación
+            if (selectedService[number] && selectedDate[number] && msg.includes(":")) {
+                const nuevaCita = {
+                    id: citas.length + 1,
+                    nombre: "Cliente",
+                    telefono: number,
+                    servicio: selectedService[number],
+                    fecha: selectedDate[number],
+                    hora: msg,
+                    estado: "CONFIRMADA"
+                };
+                citas.push(nuevaCita);
+
+                addMessage("🤖 Bot", "¡Tu cita fue registrada con éxito!");
+                addMessage("🤖 Bot",
+                    "Detalles de tu cita:\n\n" +
+                    "Servicio: " + selectedService[number] + "\n" +
+                    "Fecha: " + selectedDate[number] + "\n" +
+                    "Hora: " + msg + "\n\n" +
+                    "Recibirás recordatorios automáticos."
+                );
+
+                // Limpiar variables temporales
+                delete selectedService[number];
+                delete selectedDate[number];
+                
+                updateCitasList();
+                return;
+            }
+
+            // Cancelar cita
+            if (msg === "2") {
+                const citaActiva = citas.find(c => 
+                    c.telefono === number && c.estado === "CONFIRMADA"
+                );
+                
+                if (!citaActiva) {
+                    addMessage("🤖 Bot", "No tienes citas activas.");
+                    return;
+                }
+
+                addMessage("🤖 Bot",
+                    "Tienes una cita:\n" + 
+                    citaActiva.servicio + " - " + 
+                    citaActiva.fecha + " - " + 
+                    citaActiva.hora + "\n\n" +
+                    "Escribe CANCELAR para anularla."
+                );
+                return;
+            }
+
+            if (msg === "cancelar") {
+                let canceladas = 0;
+                citas = citas.map(cita => {
+                    if (cita.telefono === number && cita.estado === "CONFIRMADA") {
+                        canceladas++;
+                        return {...cita, estado: "CANCELADA"};
+                    }
+                    return cita;
+                });
+
+                if (canceladas > 0) {
+                    addMessage("🤖 Bot", "Tu cita ha sido cancelada correctamente.");
+                    updateCitasList();
+                } else {
+                    addMessage("🤖 Bot", "No se encontró ninguna cita activa para cancelar.");
+                }
+                return;
+            }
+
+            // Consultar disponibilidad
+            if (msg === "3") {
+                addMessage("🤖 Bot",
+                    "Escribe la fecha para consultar disponibilidad:\nFormato: DD/MM/AAAA"
+                );
+                return;
+            }
+
+            if (msg.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+                addMessage("🤖 Bot",
+                    "Horarios disponibles para " + msg + ":\n" +
+                    "08:00 AM\n10:00 AM\n02:00 PM\n04:00 PM"
+                );
+                return;
+            }
+
+            // Catálogo de servicios
+            if (msg === "4") {
+                addMessage("🤖 Bot",
+                    "Catálogo de Servicios:\n\n" +
+                    "💇 Corte – $20.000\n" +
+                    "💇‍♀️ Peinado – $15.000\n" +
+                    "🎨 Tinte – $45.000\n" +
+                    "💅 Manicure – $18.000\n" +
+                    "👣 Pedicure – $20.000\n" +
+                    "✨ Paquete completo – $75.000"
+                );
+                return;
+            }
+
+            addMessage("🤖 Bot", "No te entendí. Escribe *menu* para ver las opciones.");
+        }
+
+        // Función para enviar mensaje desde los botones
+        function sendMessage(msg) {
+            const number = "123456789";
+            addMessage("👤 Usuario", msg, true);
+            setTimeout(() => processMessage(number, msg), 500);
+        }
+
+        // Función para enviar mensaje personalizado
+        function sendCustomMessage() {
+            const input = document.getElementById('userInput');
+            const msg = input.value.trim();
+            if (msg) {
+                sendMessage(msg);
+                input.value = '';
+            }
+        }
+
+        // Manejar tecla Enter
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendCustomMessage();
+            }
+        }
+
+        // Simular recordatorios cada 30 segundos (para demo)
+        setInterval(() => {
+            const citasHoy = citas.filter(cita => 
+                cita.estado === "CONFIRMADA" && 
+                Math.random() > 0.7 // Simular algunas citas para recordatorio
+            );
+            
+            if (citasHoy.length > 0) {
+                addMessage("🔔 Recordatorio", 
+                    "Tienes " + citasHoy.length + " cita(s) confirmada(s) para hoy."
+                );
+            }
+        }, 30000);
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCitasList();
+            // Simular mensaje de bienvenida después de 1 segundo
+            setTimeout(() => sendMessage('hola'), 1000);
+        });
+    </script>
+</body>
+</html>
